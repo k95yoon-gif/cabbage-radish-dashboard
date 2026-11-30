@@ -9,6 +9,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const won = n => Math.round(n).toLocaleString('ko-KR');
 
+// GitHub Pages(github.io) 또는 ?direct 로 열면 직접 호출 모드
+const DIRECT = location.hostname.endsWith('github.io') || new URLSearchParams(location.search).has('direct');
+const UPSTREAM = 'https://apis.data.go.kr/B552845/perRegion/price';
 const state = { rows: [], item: 'all', vrty: 'all', grd: 'all', shown: PAGE_ROWS, query: null };
 
 /* ---------- 날짜 ---------- */
@@ -59,8 +62,16 @@ async function fetchPage(q, itemCd, seCd, pageNo) {
   });
   let r;
   const key = $('key').value.trim();
-  try { r = await fetch('/api/price?' + params, { headers: key ? { 'X-Service-Key': key } : {} }); }
-  catch { throw new ApiError('서버에 연결하지 못했습니다. 네트워크와 로컬 서버(wrangler) 실행 상태를 확인하세요.'); }
+  try {
+    if (DIRECT) { // GitHub Pages: 서버가 없으므로 브라우저가 포털을 직접 호출 (키는 방문자가 입력)
+      let k = key;
+      if (/%[0-9A-Fa-f]{2}/.test(k)) { try { k = decodeURIComponent(k); } catch { /* 그대로 사용 */ } }
+      params.set('serviceKey', k); params.set('returnType', 'JSON');
+      r = await fetch(`${UPSTREAM}?${params}`);
+    } else {
+      r = await fetch('/api/price?' + params, { headers: key ? { 'X-Service-Key': key } : {} });
+    }
+  } catch { throw new ApiError(DIRECT ? '공공데이터포털에 연결하지 못했습니다. 네트워크 상태를 확인해 주세요.' : '서버에 연결하지 못했습니다. 네트워크와 로컬 서버(wrangler) 실행 상태를 확인하세요.'); }
   return parseResponse(await r.text());
 }
 
@@ -93,6 +104,11 @@ function normalize(it, itemName, seCd) {
 async function runQuery() {
   const q = { sgg: $('region').value, start: $('start').value, end: $('end').value };
   const regionName = $('region').selectedOptions[0].textContent.split(' ')[0];
+  if (DIRECT) {
+    const k = $('key').value.trim();
+    if (!k) return fail('공공데이터포털 인증키를 입력해 주세요.');
+    if (!/^[A-Za-z0-9%+/=._-]{10,300}$/.test(k)) return fail('입력한 인증키 형식이 올바르지 않습니다. 공백이나 한글이 섞이지 않았는지 확인해 주세요.');
+  }
   if (!q.start || !q.end) return fail('시작일과 종료일을 선택해 주세요.');
   if (q.end < q.start) return fail('종료일은 시작일보다 같거나 늦어야 합니다.');
   if (dayDiff(q.start, q.end) + 1 > MAX_DAYS) return fail(`조회 기간은 최대 ${MAX_DAYS}일까지 가능합니다.`);
@@ -284,4 +300,8 @@ $('seg').addEventListener('click', e => {
 const today = ymd(new Date());
 $('end').value = today; $('start').value = addDays(today, -13);
 try { $('key').value = sessionStorage.getItem('apiKey') || ''; } catch { /* 무시 */ }
+if (DIRECT) {
+  $('key').placeholder = '공공데이터포털 인증키 입력 (필수)'; $('key').required = true;
+  $('keynote').textContent = '입력한 인증키는 화면에 표시되지 않고 이 브라우저 탭에만 임시 저장되며(탭을 닫으면 삭제), 공공데이터포털로만 전달됩니다. 이 사이트에는 인증키가 저장되어 있지 않습니다.';
+}
 show('idle');
