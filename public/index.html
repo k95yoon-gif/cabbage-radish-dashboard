@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>배추·무 가격 대시보드</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>배추·무 가격 추이</h1>
+  <p class="sub">전북·전주 소매·중도매 조사 가격을 기간별로 확인합니다.</p>
+
+  <section class="panel" aria-label="조회 조건">
+    <form class="q" id="form" autocomplete="off">
+      <label class="f key">인증키 (공공데이터포털)
+        <input id="key" type="password" placeholder="발급받은 인증키 입력 (비우면 서버 키 사용)" spellcheck="false" autocomplete="off">
+      </label>
+      <label class="f">지역
+        <select id="region"><option value="3511">전주 (3511)</option><option value="3500">전북 (3500)</option></select>
+      </label>
+      <label class="f">시작일 <input id="start" type="date" required></label>
+      <label class="f">종료일 <input id="end" type="date" required></label>
+      <div class="f" role="group" aria-label="품목 선택">품목
+        <div class="seg" id="seg">
+          <button type="button" data-i="all" aria-pressed="true">전체</button>
+          <button type="button" data-i="배추" aria-pressed="false">배추</button>
+          <button type="button" data-i="무" aria-pressed="false">무</button>
+        </div>
+      </div>
+      <button class="btn" id="go" type="submit">조회</button>
+      <button class="btn ghost" id="dl" type="button" disabled>⬇ 엑셀 다운로드 (차트 포함)</button>
+    </form>
+    <div class="chips">
+      <span class="chip">품목: 배추(211) · 무(231)</span>
+      <span class="chip">가격구분: 소매(01) · 중도매(02)</span>
+      <span class="chip">가격: 조사일 평균가격</span>
+      <label class="chip sel" id="vwrap" hidden>품종 <select id="vrty"></select></label>
+      <label class="chip sel" id="gwrap" hidden>등급 <select id="grd"></select></label>
+    </div>
+    <p class="note">입력한 인증키는 화면에 표시되지 않고, 이 브라우저 탭에만 임시 저장되며(탭을 닫으면 삭제) 서버로만 전달됩니다.</p>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </section>
+
+  <div id="v-idle" class="panel msg"><div class="ic" aria-hidden="true">🥬</div>
+    <h3>인증키와 기간을 입력하고 조회를 눌러 주세요</h3>
+    <p>선택한 기간의 배추·무 가격이 카드, 차트, 표로 표시됩니다.</p></div>
+
+  <div id="v-loading" hidden>
+    <div class="cards"><div class="skel" style="height:128px"></div><div class="skel" style="height:128px"></div><div class="skel" style="height:128px"></div><div class="skel" style="height:128px"></div></div>
+    <div class="skel" style="height:220px;margin-top:12px"></div>
+    <p class="note"><span class="spin"></span><span id="loadmsg">공공데이터포털에서 가격 정보를 불러오는 중입니다…</span></p>
+  </div>
+
+  <div id="v-empty" hidden><div class="panel msg">
+    <div class="ic" aria-hidden="true">🔍</div><h3>선택한 기간에 조사된 가격이 없습니다</h3>
+    <p id="emptymsg"></p><button class="more" id="widen" type="button" style="margin:0 auto">기간 14일 늘려 다시 조회</button></div></div>
+
+  <div id="v-error" hidden>
+    <div class="banner err" role="alert" id="errmsg"></div>
+    <div class="panel msg"><div class="ic" aria-hidden="true">⚠️</div><h3>가격 정보를 불러오지 못했습니다</h3>
+      <p>잠시 후 다시 시도해 주세요. 문제가 계속되면 조회 기간을 줄여 보세요.</p><button class="btn" id="retry" type="button">다시 시도</button></div>
+  </div>
+
+  <div id="v-ok" hidden>
+    <h2>품목별 최신 조사일 가격</h2>
+    <div class="cards" id="cards"></div>
+    <h2>일별 가격 추이 <span class="hint">· 단위가 다르면 차트를 나눕니다</span></h2>
+    <div class="charts" id="charts"></div>
+    <h2>조사 내역</h2>
+    <div class="panel">
+      <div class="tw"><table>
+        <thead><tr><th>조사일</th><th>품목</th><th>가격구분</th><th>품종</th><th>등급</th><th class="n">평균가격(원)</th><th>단위</th></tr></thead>
+        <tbody id="rows"></tbody></table></div>
+      <button class="more" id="more" type="button">더 보기</button>
+      <p class="note center" id="count"></p>
+    </div>
+  </div>
+
+  <footer>
+    <b>데이터 출처</b> 한국농수산식품유통공사 「지역별 품목별 도,소매 가격정보」 ·
+    <a href="https://www.data.go.kr/data/15156062/openapi.do" target="_blank" rel="noopener">공공데이터포털 15156062</a><br>
+    가격은 조사일 평균가격(exmn_dd_avg_prc)이며, 조사 시점과 지역에 따라 실제 거래가와 다를 수 있습니다.
+  </footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="app.js" type="module"></script>
+</body>
+</html>
